@@ -12,6 +12,7 @@ const { default: ActionMenu } = require('stremio/components/ActionMenu');
 const { default: Button } = require('stremio/components/Button');
 const { default: Image } = require('stremio/components/Image');
 const Multiselect = require('stremio/components/Multiselect');
+const { default: WatchedBadge } = require('stremio/components/WatchedBadge');
 const useBinaryState = require('stremio/common/useBinaryState');
 const { default: getMetaDetailsHref } = require('stremio/common/getMetaDetailsHref');
 const { ICON_FOR_TYPE } = require('stremio/common/CONSTANTS');
@@ -76,9 +77,18 @@ const MetaItem = React.memo(({ className, type, name, poster, posterShape, poste
         <Icon className={styles['icon']} name={'more-vertical'} />
     ), []);
     const hasOptions = Array.isArray(options) && options.length > 0;
+    const onContextMenu = React.useCallback((event) => {
+        const menuLabel = hasOptions ? event.currentTarget.parentElement.querySelector(`.${styles['menu-label-container']}`) : null;
+        if (menuLabel === null || event.ctrlKey || event.shiftKey) {
+            return;
+        }
+
+        event.preventDefault();
+        menuLabel.click();
+    }, [hasOptions]);
     return (
         <div {...hoverProps} className={classnames(className, styles['meta-item-container'], styles['poster-shape-poster'], styles[`poster-shape-${artwork.shape}`], { 'active': menuOpen, 'hovered': isHovered })}>
-            <Button title={name} href={href} {...filterInvalidDOMProps(props)} className={styles['meta-item-link']} onClick={metaItemOnClick}>
+            <Button title={name} href={href} {...filterInvalidDOMProps(props)} className={styles['meta-item-link']} onClick={metaItemOnClick} onContextMenu={onContextMenu}>
                 <div className={classnames(styles['poster-container'], { 'poster-change-cursor': artwork.changeCursor })}>
                     {
                         onDismissClick ?
@@ -91,9 +101,7 @@ const MetaItem = React.memo(({ className, type, name, poster, posterShape, poste
                     }
                     {
                         watched ?
-                            <div className={styles['watched-icon-layer']}>
-                                <Icon className={styles['watched-icon']} name={'checkmark'} />
-                            </div>
+                            <WatchedBadge className={styles['watched-icon-layer']} />
                             :
                             null
                     }
