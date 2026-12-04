@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import themes from 'stremio/themes';
 import { useCore } from 'stremio/core';
 import { interfaceLanguages, useLanguageSorting } from 'stremio/common';
 import { INTERFACE_SCALES } from 'stremio/common/CONSTANTS';
@@ -35,10 +36,27 @@ const useInterfaceOptions = (profile: Profile) => {
         }
     }), [profile.settings, sortedOptions]);
 
+    const interfaceThemes = useMemo(() => ({
+        options: themes.list().map((theme) => ({
+            label: theme.manifest.name,
+            value: theme.manifest.id,
+        })),
+        value: profile.settings.interfaceTheme ?? themes.default,
+        onSelect: (value: string) => {
+            core.transport.dispatch({
+                action: 'Ctx',
+                args: {
+                    action: 'UpdateSettings',
+                    args: {
+                        ...profile.settings,
+                        interfaceTheme: value
+                    }
+                }
+            });
+        },
+    }), [profile.settings]);
+
     const interfaceSize = useMemo(() => ({
-        min: INTERFACE_SCALES[0],
-        max: INTERFACE_SCALES[INTERFACE_SCALES.length - 1],
-        step: 25,
         value: normalizeInterfaceScale(profile.settings.interfaceScale),
         options: INTERFACE_SCALES,
         onChange: (value: number) => {
@@ -54,38 +72,6 @@ const useInterfaceOptions = (profile: Profile) => {
             });
         }
     }), [profile.settings, core.transport]);
-
-    const escExitFullscreenToggle = useMemo(() => ({
-        checked: profile.settings.escExitFullscreen,
-        onClick: () => {
-            core.transport.dispatch({
-                action: 'Ctx',
-                args: {
-                    action: 'UpdateSettings',
-                    args: {
-                        ...profile.settings,
-                        escExitFullscreen: !profile.settings.escExitFullscreen
-                    }
-                }
-            });
-        }
-    }), [profile.settings]);
-
-    const quitOnCloseToggle = useMemo(() => ({
-        checked: profile.settings.quitOnClose,
-        onClick: () => {
-            core.transport.dispatch({
-                action: 'Ctx',
-                args: {
-                    action: 'UpdateSettings',
-                    args: {
-                        ...profile.settings,
-                        quitOnClose: !profile.settings.quitOnClose
-                    }
-                }
-            });
-        }
-    }), [profile.settings]);
 
     const hideSpoilersToggle = useMemo(() => ({
         checked: profile.settings.hideSpoilers,
@@ -121,9 +107,8 @@ const useInterfaceOptions = (profile: Profile) => {
 
     return {
         interfaceLanguageSelect,
+        interfaceThemes,
         interfaceSize,
-        escExitFullscreenToggle,
-        quitOnCloseToggle,
         hideSpoilersToggle,
         gamepadSupportToggle,
     };
